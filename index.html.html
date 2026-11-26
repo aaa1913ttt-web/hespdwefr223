@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Таполка Драконов</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Основные шрифты и темный фэнтези-фон */
+    :root {
+      --bg-dark: #090b12;
+      --panel-bg: rgba(18, 22, 36, 0.84);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 25%, rgba(249, 115, 22, 0.14), transparent 55%),
+        radial-gradient(circle at 15% 80%, rgba(56, 189, 248, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(168, 85, 247, 0.09), transparent 45%);
+    }
+
+    .font-fantasy {
+      font-family: 'Cinzel Decorative', 'Inter', serif;
+    }
+
+    /* Анимация дыхания дракона */
+    @keyframes dragonBreath {
+      0%, 100% {
+        transform: scale(1) translateY(0px);
+      }
+      50% {
+        transform: scale(1.035) translateY(-5px);
+      }
+    }
+
+    /* Анимация крыльев */
+    @keyframes wingFlapLeft {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-6deg); }
+    }
+    @keyframes wingFlapRight {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    /* Реакция при клике */
+    @keyframes dragonHit {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.92) rotate(-2deg); }
+      70% { transform: scale(1.05) rotate(1.5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* Всплывающие числа */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -20%) scale(0.85);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -55%) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -145%) scale(0.95);
+      }
+    }
+
+    /* Пульсация ауры */
+    @keyframes auraPulse {
+      0%, 100% {
+        opacity: 0.45;
+        transform: scale(0.94);
+      }
+      50% {
+        opacity: 0.8;
+        transform: scale(1.06);
+      }
+    }
+
+    /* Мягкое свечение кнопок */
+    .arcade-btn {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .arcade-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .dragon-idle {
+      animation: dragonBreath 3.2s ease-in-out infinite;
+    }
+
+    .dragon-hit {
+      animation: dragonHit 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wing-left {
+      transform-origin: 145px 155px;
+      animation: wingFlapLeft 2.8s ease-in-out infinite;
+    }
+
+    .wing-right {
+      transform-origin: 255px 155px;
+      animation: wingFlapRight 2.8s ease-in-out infinite;
+    }
+
+    .aura-glow {
+      animation: auraPulse 3.4s ease-in-out infinite;
+    }
+
+    .floating-popup {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 900;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), 0 0 12px rgba(251, 191, 36, 0.45);
+      animation: floatUpFade 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 40;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Кастомный скроллбар для модальных окон */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Верхняя панель навигации и статистики -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-600 to-rose-700 flex items-center justify-center shadow-lg shadow-orange-600/30 border border-amber-300/30 text-2xl">
+        🐉
+      </div>
+      <div>
+        <h1 class="font-fantasy text-lg sm:text-2xl font-black tracking-wide bg-gradient-to-r from-amber-200 via-orange-400 to-rose-400 bg-clip-text text-transparent">
+          ТАПОЛКА ДРАКОНОВ
+        </h1>
+        <p class="text-xs text-slate-400">Только реальные игроки • Без ботов</p>
+      </div>
+    </div>
+
+    <!-- Кнопки действий -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button
+        id="btnOpenLeaderboard"
+        type="button"
+        class="arcade-btn px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/25 border border-amber-200/40 flex items-center gap-2 cursor-pointer"
+      >
+        <span>🏆</span>
+        <span class="hidden sm:inline">Таблица лидеров</span>
+        <span class="sm:hidden">Топ</span>
+      </button>
+
+      <button
+        id="btnOpenCodes"
+        type="button"
+        class="arcade-btn px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/25 border border-emerald-300/30 flex items-center gap-2 cursor-pointer"
+      >
+        <span>🎁</span>
+        <span>Коды</span>
+      </button>
+
+      <button
+        id="btnToggleSound"
+        type="button"
+        aria-label="Переключить звук"
+        class="arcade-btn p-2.5 rounded-xl glass-panel hover:bg-slate-800/90 text-slate-200 text-sm cursor-pointer"
+        title="Звук"
+      >
+        <span id="soundIcon">🔊</span>
+      </button>
+
+      <button
+        id="btnResetSave"
+        type="button"
+        aria-label="Сбросить прогресс"
+        class="arcade-btn p-2.5 rounded-xl glass-panel hover:bg-rose-950/70 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 text-xs sm:text-sm font-semibold cursor-pointer flex items-center gap-1.5"
+        title="Сбросить прогресс"
+      >
+        <span>↺</span>
+        <span class="hidden md:inline">Сброс</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Основной игровой контейнер -->
+  <main class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-2 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Левая / Центральная колонка: Счетчик монет и Кликабельный Дракон -->
+    <section class="lg:col-span-7 glass-panel rounded-3xl p-4 sm:p-7 flex flex-col items-center justify-between relative overflow-hidden shadow-2xl">
+
+      <!-- Блок баланса и дохода -->
+      <div class="w-full flex flex-col items-center text-center z-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/25 text-amber-300 text-xs font-semibold mb-2">
+          <span>Скин:</span>
+          <span id="activeSkinBadge" class="font-bold text-white">Огненный</span>
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5">
+          <span class="text-3xl sm:text-4xl">🪙</span>
+          <span id="coinsDisplay" class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_18px_rgba(251,191,36,0.28)]">
+            0
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1 font-medium">
+          Драконьи монеты
+        </p>
+
+        <!-- Метрики силы тапа и авто-тапа -->
+        <div class="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 w-full max-w-md">
+          <div class="rounded-2xl bg-slate-900/75 border border-white/10 px-3.5 py-2.5 flex flex-col items-center">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">За тап</span>
+            <span id="tapPowerDisplay" class="text-base sm:text-lg font-extrabold text-amber-400 mt-0.5">+1</span>
+          </div>
+          <div class="rounded-2xl bg-slate-900/75 border border-white/10 px-3.5 py-2.5 flex flex-col items-center">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Авто-тап</span>
+            <span id="autoTapDisplay" class="text-base sm:text-lg font-extrabold text-cyan-400 mt-0.5">+0 / сек</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Центральная зона с интерактивным драконом -->
+      <div class="relative my-5 sm:my-7 flex items-center justify-center w-full min-h-[270px] sm:min-h-[340px]">
+        <!-- Фоновая аура выбранного скина -->
+        <div
+          id="dragonAura"
+          class="aura-glow absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full blur-3xl pointer-events-none"
+          style="background: radial-gradient(circle, rgba(249,115,22,0.55), rgba(220,38,38,0.15) 65%, transparent 80%);"
+        ></div>
+
+        <!-- Пьедестал под драконом -->
+        <div class="absolute bottom-2 w-48 sm:w-64 h-8 rounded-full bg-black/55 blur-md pointer-events-none"></div>
+
+        <!-- Кликабельная кнопка-дракон -->
+        <button
+          id="dragonButton"
+          type="button"
+          aria-label="Тапнуть по дракону"
+          class="relative z-10 w-60 h-60 sm:w-80 sm:h-80 flex items-center justify-center rounded-full focus:outline-none cursor-pointer group"
+        >
+          <div id="dragonAnimWrapper" class="dragon-idle w-full h-full flex items-center justify-center">
+            <!-- SVG Дракона с динамическими цветами скинов -->
+            <svg id="dragonSvg" viewBox="0 0 400 360" class="w-full h-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] overflow-visible">
+              <defs>
+                <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop id="gradStop1" offset="0%" stop-color="#fb923c" />
+                  <stop id="gradStop2" offset="55%" stop-color="#ea580c" />
+                  <stop id="gradStop3" offset="100%" stop-color="#9a3412" />
+                </linearGradient>
+                <linearGradient id="bellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop id="bellyStop1" offset="0%" stop-color="#fde68a" />
+                  <stop id="bellyStop2" offset="100%" stop-color="#f59e0b" />
+                </linearGradient>
+                <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop id="wingStop1" offset="0%" stop-color="#c2410c" stop-opacity="0.95" />
+                  <stop id="wingStop2" offset="100%" stop-color="#7c2d12" stop-opacity="0.85" />
+                </linearGradient>
+                <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Левое крыло -->
+              <g class="wing-left">
+                <path
+                  d="M150 155 C105 90, 40 85, 22 135 C45 142, 58 158, 48 176 C74 174, 92 184, 88 202 C115 192, 136 184, 155 178 Z"
+                  fill="url(#wingGrad)"
+                  stroke="#fbbf24"
+                  stroke-width="2"
+                  stroke-opacity="0.45"
+                />
+              </g>
+
+              <!-- Правое крыло -->
+              <g class="wing-right">
+                <path
+                  d="M250 155 C295 90, 360 85, 378 135 C355 142, 342 158, 352 176 C326 174, 308 184, 312 202 C285 192, 264 184, 245 178 Z"
+                  fill="url(#wingGrad)"
+                  stroke="#fbbf24"
+                  stroke-width="2"
+                  stroke-opacity="0.45"
+                />
+              </g>
+
+              <!-- Хвост с шипом -->
+              <path
+                id="dragonTail"
+                d="M235 255 C285 268, 325 255, 342 225 C348 214, 340 202, 328 206 C320 209, 322 220, 330 220 C315 242, 282 248, 240 236 Z"
+                fill="url(#bodyGrad)"
+              />
+              <polygon points="340,214 364,205 348,226" fill="#fde047" />
+
+              <!-- Лапы -->
+              <ellipse cx="162" cy="285" rx="26" ry="13" fill="url(#bodyGrad)" />
+              <ellipse cx="238" cy="285" rx="26" ry="13" fill="url(#bodyGrad)" />
+              <!-- Когти -->
+              <path d="M142 288 L134 297 M152 292 L147 301 M162 293 L161 302" stroke="#fef08a" stroke-width="3" stroke-linecap="round" />
+              <path d="M238 293 L239 302 M248 292 L253 301 M258 288 L266 297" stroke="#fef08a" stroke-width="3" stroke-linecap="round" />
+
+              <!-- Туловище -->
+              <ellipse cx="200" cy="222" rx="58" ry="68" fill="url(#bodyGrad)" />
+              <!-- Брюшко -->
+              <ellipse cx="200" cy="228" rx="36" ry="48" fill="url(#bellyGrad)" opacity="0.92" />
+              <!-- Полосы на брюшке -->
+              <path d="M174 205 Q200 214 226 205" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+              <path d="M170 224 Q200 234 230 224" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+              <path d="M174 243 Q200 253 226 243" fill="none" stroke="#b45309" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+
+              <!-- Шипы на спине -->
+              <polygon points="194,148 200,126 206,148" fill="#fde047" />
+              <polygon points="193,172 200,152 207,172" fill="#fde047" />
+
+              <!-- Голова дракона -->
+              <g id="dragonHead">
+                <!-- Рога -->
+                <path d="M168 104 C145 78, 125 76, 116 92 C132 94, 145 102, 156 115 Z" fill="#fef08a" />
+                <path d="M232 104 C255 78, 275 76, 284 92 C268 94, 255 102, 244 115 Z" fill="#fef08a" />
+
+                <!-- Основа головы -->
+                <path
+                  d="M152 125 C152 94, 248 94, 248 125 C256 144, 242 168, 200 172 C158 168, 144 144, 152 125 Z"
+                  fill="url(#bodyGrad)"
+                />
+
+                <!-- Мордочка / ноздри -->
+                <ellipse cx="186" cy="146" rx="4.5" ry="3" fill="#450a0a" opacity="0.75" />
+                <ellipse cx="214" cy="146" rx="4.5" ry="3" fill="#450a0a" opacity="0.75" />
+
+                <!-- Веселая / грозная улыбка-пасть -->
+                <path d="M174 157 Q200 168 226 157" fill="none" stroke="#450a0a" stroke-width="3" stroke-linecap="round" />
+                <!-- Клыки -->
+                <polygon points="179,159 183,167 187,160" fill="#ffffff" />
+                <polygon points="213,160 217,167 221,159" fill="#ffffff" />
+
+                <!-- Глаза -->
+                <g filter="url(#neonGlow)">
+                  <ellipse cx="176" cy="128" rx="11" ry="12" fill="#fef9c3" />
+                  <ellipse cx="224" cy="128" rx="11" ry="12" fill="#fef9c3" />
+                  <!-- Зрачки -->
+                  <ellipse id="pupilLeft" cx="176" cy="128" rx="4.5" ry="9" fill="#090d16" />
+                  <ellipse id="pupilRight" cx="224" cy="128" rx="4.5" ry="9" fill="#090d16" />
+                  <!-- Блик в глазах -->
+                  <circle cx="172" cy="123" r="2.5" fill="#ffffff" />
+                  <circle cx="220" cy="123" r="2.5" fill="#ffffff" />
+                </g>
+              </g>
+
+              <!-- Декоративные руны / акценты для особых скинов -->
+              <g id="skinAccents"></g>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Подсказка внизу карточки дракона -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 border-t border-white/10 pt-3 z-10">
+        <span>Тапайте по дракону, чтобы добывать монеты!</span>
+        <span id="totalEarnedDisplay" class="text-slate-300 font-medium">Всего добыто: 0</span>
+      </div>
+    </section>
+
+    <!-- Правая колонка: Прокачки, Скины и Компактный превью-блок Топа -->
+    <aside class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Панель прокачек -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span>⚡</span>
+              <span>Прокачки</span>
+            </h2>
+            <p class="text-xs text-slate-400">Усиливайте клик и пассивный доход</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Карточка прокачки: Сила тапа -->
+          <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🔥</span>
+                <h3 class="font-bold text-sm sm:text-base text-white truncate">Сила тапа</h3>
+                <span id="tapLevelBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                  Ур. 1
+                </span>
+              </div>
+              <p id="tapUpgradeDesc" class="text-xs text-slate-400 mt-1">
+                Текущий тап: <span class="text-amber-300 font-semibold">+1</span> → следующий: <span class="text-emerald-300 font-semibold">+2</span>
+              </p>
+            </div>
+
+            <button
+              id="btnBuyTap"
+              type="button"
+              class="arcade-btn shrink-0 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 disabled:from-slate-700 disabled:to-slate-800 disabled:opacity-55 text-white font-bold text-xs sm:text-sm shadow-md cursor-pointer disabled:cursor-not-allowed min-w-[106px] text-center"
+            >
+              <div class="text-[10px] uppercase tracking-wider opacity-90">Купить</div>
+              <div id="tapCostText" class="font-extrabold">🪙 15</div>
+            </button>
+          </div>
+
+          <!-- Карточка прокачки: Авто-тап -->
+          <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🤖</span>
+                <h3 class="font-bold text-sm sm:text-base text-white truncate">Авто-тап</h3>
+                <span id="autoLevelBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                  Ур. 0
+                </span>
+              </div>
+              <p id="autoUpgradeDesc" class="text-xs text-slate-400 mt-1">
+                Пассивно: <span class="text-cyan-300 font-semibold">+0/сек</span> → следующий: <span class="text-emerald-300 font-semibold">+2/сек</span>
+              </p>
+            </div>
+
+            <button
+              id="btnBuyAuto"
+              type="button"
+              class="arcade-btn shrink-0 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 disabled:from-slate-700 disabled:to-slate-800 disabled:opacity-55 text-white font-bold text-xs sm:text-sm shadow-md cursor-pointer disabled:cursor-not-allowed min-w-[106px] text-center"
+            >
+              <div class="text-[10px] uppercase tracking-wider opacity-90">Купить</div>
+              <div id="autoCostText" class="font-extrabold">🪙 50</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Панель выбора скинов -->
+      <div class="glass-panel rounded-3xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span>🎨</span>
+              <span>Скины дракона</span>
+            </h2>
+            <p class="text-xs text-slate-400">Открывайте и меняйте облик дракона</p>
+          </div>
+          <span id="unlockedSkinsCounter" class="text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-400/25 px-2.5 py-1 rounded-full">
+            1 / 5
+          </span>
+        </div>
+
+        <div id="skinsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+          <!-- Скины рендерятся динамически через JS -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Футер -->
+  <footer class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 text-center text-xs text-slate-500">
+    Таполка Драконов • Промокод на бонус в разделе «Коды» • Только реальные игроки в «Таблице лидеров»
+  </footer>
+
+  <!-- Модальное окно «Таблица лидеров» -->
+  <div
+    id="leaderboardModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="leaderboardModalTitle"
+  >
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-4 sm:p-6 shadow-2xl border border-amber-400/30 max-h-[90vh] flex flex-col">
+      <!-- Заголовок модального окна -->
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-xl shadow-md">
+            🏆
+          </div>
+          <div>
+            <h3 id="leaderboardModalTitle" class="text-lg sm:text-xl font-black text-white">Таблица лидеров</h3>
+            <p class="text-xs text-slate-400">Без ботов — только реальные игроки и их ники</p>
+          </div>
+        </div>
+        <button
+          id="btnCloseLeaderboard"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer shrink-0"
+          aria-label="Закрыть таблицу лидеров"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Блок настройки никнейма и карточка текущего игрока -->
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+        <form id="nicknameForm" class="md:col-span-7 rounded-2xl bg-slate-900/80 border border-white/10 p-3 flex flex-col justify-between gap-2">
+          <label for="nicknameInput" class="text-[11px] uppercase tracking-wider font-bold text-amber-300">
+            Создать или изменить свой ник
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              id="nicknameInput"
+              type="text"
+              maxlength="18"
+              placeholder="Придумайте свой ник..."
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 focus:border-amber-400 focus:outline-none text-white text-sm font-bold"
+            />
+            <button
+              type="submit"
+              class="arcade-btn px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+            >
+              Сохранить ник
+            </button>
+          </div>
+          <p id="nicknameStatus" class="text-[11px] text-emerald-300 hidden">Ник сохранён!</p>
+        </form>
+
+        <div class="md:col-span-5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-orange-600/10 to-slate-900/90 border border-amber-400/35 p-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-amber-200 font-semibold">
+            <span>Ваша позиция</span>
+            <span id="playerRankBadge" class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-black">#1</span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between gap-2">
+            <span id="playerSummaryName" class="font-extrabold text-white text-sm truncate">Вы</span>
+            <span id="playerSummaryMetric" class="font-black text-amber-300 text-sm shrink-0">🪙 0</span>
+          </div>
+          <div class="text-[11px] text-slate-400 truncate mt-0.5">
+            Скин: <span id="playerSummarySkin" class="text-slate-200 font-semibold">Огненный</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Панель переключения сортировки и действий с рейтингом -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl bg-slate-950/80 p-1 border border-white/10">
+          <button
+            id="sortByCoinsBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-500 text-slate-950"
+          >
+            🪙 По монетам
+          </button>
+          <button
+            id="sortByEarnedBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white"
+          >
+            🔥 По общему счёту
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="btnAddHumanPlayer"
+            type="button"
+            class="arcade-btn px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 border border-emerald-300/30 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5"
+          >
+            <span>➕</span>
+            <span>Добавить игрока</span>
+          </button>
+          <button
+            id="btnResetLeaderboard"
+            type="button"
+            class="arcade-btn px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/35 text-rose-200 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+          >
+            <span>🗑️</span>
+            <span>Очистить список</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Форма добавления реального игрока с собственным ником (без ботов) -->
+      <form id="addPlayerForm" class="mt-3 hidden rounded-2xl bg-slate-900/90 border border-emerald-400/30 p-3 flex flex-wrap sm:flex-nowrap items-center gap-2">
+        <input
+          id="newPlayerNickInput"
+          type="text"
+          maxlength="18"
+          placeholder="Ник реального игрока..."
+          class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 focus:border-emerald-400 focus:outline-none text-white text-xs sm:text-sm font-semibold"
+        />
+        <input
+          id="newPlayerCoinsInput"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="Монеты"
+          class="w-28 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 focus:border-emerald-400 focus:outline-none text-white text-xs sm:text-sm font-semibold"
+        />
+        <button
+          type="submit"
+          class="arcade-btn px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+        >
+          Добавить
+        </button>
+      </form>
+
+      <!-- Список игроков таблицы лидеров -->
+      <div id="leaderboardList" class="mt-3 space-y-2 overflow-y-auto pr-1 flex-1 min-h-[220px]">
+        <!-- Строки рейтинга рендерятся динамически -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно промокодов ("Коды") -->
+  <div
+    id="codesModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="codesModalTitle"
+  >
+    <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-emerald-400/25 relative">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🎁</span>
+          <h3 id="codesModalTitle" class="text-lg sm:text-xl font-extrabold text-white">Коды наград</h3>
+        </div>
+        <button
+          id="btnCloseCodes"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer"
+          aria-label="Закрыть окно кодов"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+        Введите секретный промокод ниже, чтобы получить щедрую награду драконьими монетами!
+      </p>
+
+      <form id="promoForm" class="space-y-3">
+        <div>
+          <label for="promoInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Введите промокод
+          </label>
+          <input
+            id="promoInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Например: СПАСИБО"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-white/15 focus:border-emerald-400 focus:outline-none text-white font-bold tracking-wider uppercase placeholder:normal-case placeholder:font-normal placeholder:text-slate-500"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="arcade-btn w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 cursor-pointer"
+        >
+          Активировать код
+        </button>
+      </form>
+
+      <!-- Сообщение о статусе активации промокода -->
+      <div id="promoFeedback" class="mt-4 hidden rounded-2xl p-3.5 text-xs sm:text-sm font-semibold border"></div>
+    </div>
+  </div>
+
+  <!-- Кастомное модальное окно подтверждения сброса -->
+  <div
+    id="confirmResetModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border border-rose-500/30">
+      <div class="flex items-center gap-2.5 text-rose-400 mb-2">
+        <span class="text-2xl">⚠️</span>
+        <h3 class="text-lg font-extrabold text-white">Сбросить прогресс?</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 mb-5 leading-relaxed">
+        Все монеты, уровни прокачек, открытые скины и использованные коды будут удалены без возможности восстановления.
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button
+          id="btnCancelReset"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer"
+        >
+          Отмена
+        </button>
+        <button
+          id="btnConfirmReset"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs sm:text-sm cursor-pointer"
+        >
+          Да, сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Конфигурация скинов дракона.
+     * Первый скин открыт по умолчанию, остальные можно разблокировать за монеты.
+     */
+    const SKINS = [
+      {
+        id: 'fire',
+        name: 'Огненный',
+        desc: 'Классический пламенный дракон ядра вулкана',
+        cost: 0,
+        badgeColor: 'text-orange-300',
+        grad: ['#fb923c', '#ea580c', '#9a3412'],
+        belly: ['#fde68a', '#f59e0b'],
+        wing: ['#c2410c', '#7c2d12'],
+        aura: 'radial-gradient(circle, rgba(249,115,22,0.55), rgba(220,38,38,0.16) 65%, transparent 80%)',
+        accentType: 'flame'
+      },
+      {
+        id: 'ice',
+        name: 'Ледяной',
+        desc: 'Холодный повелитель морозных вершин',
+        cost: 250,
+        badgeColor: 'text-sky-300',
+        grad: ['#7dd3fc', '#0284c7', '#0369a1'],
+        belly: ['#e0f2fe', '#38bdf8'],
+        wing: ['#0369a1', '#0c4a6e'],
+        aura: 'radial-gradient(circle, rgba(56,189,248,0.55), rgba(14,165,233,0.16) 65%, transparent 80%)',
+        accentType: 'frost'
+      },
+      {
+        id: 'shadow',
+        name: 'Теневой',
+        desc: 'Скрытный дух сумерек и фиолетовой бездны',
+        cost: 1200,
+        badgeColor: 'text-purple-300',
+        grad: ['#c084fc', '#7e22ce', '#3b0764'],
+        belly: ['#f3e8ff', '#a855f7'],
+        wing: ['#581c87', '#2e1065'],
+        aura: 'radial-gradient(circle, rgba(168,85,247,0.55), rgba(88,28,135,0.2) 65%, transparent 80%)',
+        accentType: 'shadow'
+      },
+      {
+        id: 'golden',
+        name: 'Золотой',
+        desc: 'Императорский облик из чистого золота',
+        cost: 3500,
+        badgeColor: 'text-yellow-300',
+        grad: ['#fef08a', '#eab308', '#a16207'],
+        belly: ['#ffffff', '#fde047'],
+        wing: ['#ca8a04', '#713f12'],
+        aura: 'radial-gradient(circle, rgba(250,204,21,0.6), rgba(202,138,4,0.18) 65%, transparent 80%)',
+        accentType: 'gold'
+      },
+      {
+        id: 'cyber',
+        name: 'Кибер-дракон',
+        desc: 'Неоновый страж будущего с кибер-имплантами',
+        cost: 8000,
+        badgeColor: 'text-emerald-300',
+        grad: ['#34d399', '#059669', '#064e3b'],
+        belly: ['#a7f3d0', '#10b981'],
+        wing: ['#047857', '#022c22'],
+        aura: 'radial-gradient(circle, rgba(16,185,129,0.58), rgba(6,182,212,0.18) 65%, transparent 80%)',
+        accentType: 'cyber'
+      }
+    ];
+
+    /**
+     * Промокоды игры.
+     * Главный промокод: "СПАСИБО" (проверяется без учета регистра и лишних пробелов).
+     */
+    const PROMO_CODES = {
+      'СПАСИБО': {
+        coins: 10000,
+        message: 'Код «СПАСИБО» активирован! Вы получили +10 000 драконьих монет!'
+      }
+    };
+
+    const STORAGE_KEY = 'dragon_clicker_save_v1';
+    const LEADERBOARD_KEY = 'dragon_clicker_real_players_v1';
+
+    /**
+     * Список реальных игроков (без ботов).
+     * Изначально пуст — в рейтинге участвует ваш игрок с созданным ником и любые добавленные вами реальные игроки.
+     */
+    function getDefaultRealPlayers() {
+      return [];
+    }
+
+    function getDefaultState() {
+      return {
+        nickname: '',
+        coins: 0,
+        totalEarned: 0,
+        tapLevel: 1,
+        autoLevel: 0,
+        selectedSkin: 'fire',
+        unlockedSkins: ['fire'],
+        redeemedCodes: [],
+        soundEnabled: true,
+        leaderboardSort: 'coins' // 'coins' | 'totalEarned'
+      };
+    }
+
+    let state = loadState();
+    let realPlayers = loadRealPlayers();
+
+    function loadRealPlayers() {
+      try {
+        const raw = localStorage.getItem(LEADERBOARD_KEY);
+        if (!raw) return getDefaultRealPlayers();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return getDefaultRealPlayers();
+        return parsed
+          .filter((item) => item && typeof item.name === 'string' && item.name.trim().length > 0)
+          .map((item, idx) => ({
+            id: item.id || `player_${idx}_${Date.now()}`,
+            name: item.name.trim().slice(0, 18),
+            coins: Number.isFinite(item.coins) ? Math.max(0, Math.floor(item.coins)) : 0,
+            totalEarned: Number.isFinite(item.totalEarned) ? Math.max(0, Math.floor(item.totalEarned)) : Math.max(0, Math.floor(item.coins || 0)),
+            skinId: item.skinId || 'fire'
+          }));
+      } catch (err) {
+        console.error('Ошибка загрузки списка реальных игроков:', err);
+        return getDefaultRealPlayers();
+      }
+    }
+
+    function saveRealPlayers() {
+      try {
+        localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(realPlayers));
+      } catch (err) {
+        console.error('Ошибка сохранения списка реальных игроков:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const base = getDefaultState();
+        const cleanNick = typeof parsed.nickname === 'string'
+          ? parsed.nickname.trim().slice(0, 18)
+          : base.nickname;
+        return {
+          ...base,
+          ...parsed,
+          nickname: cleanNick,
+          coins: Number.isFinite(parsed.coins) ? Math.max(0, parsed.coins) : 0,
+          totalEarned: Number.isFinite(parsed.totalEarned) ? Math.max(0, parsed.totalEarned) : 0,
+          tapLevel: Number.isInteger(parsed.tapLevel) && parsed.tapLevel >= 1 ? parsed.tapLevel : 1,
+          autoLevel: Number.isInteger(parsed.autoLevel) && parsed.autoLevel >= 0 ? parsed.autoLevel : 0,
+          unlockedSkins: Array.isArray(parsed.unlockedSkins) && parsed.unlockedSkins.length > 0
+            ? Array.from(new Set(['fire', ...parsed.unlockedSkins]))
+            : ['fire'],
+          redeemedCodes: Array.isArray(parsed.redeemedCodes) ? parsed.redeemedCodes : [],
+          soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+          leaderboardSort: parsed.leaderboardSort === 'totalEarned' ? 'totalEarned' : 'coins'
+        };
+      } catch (err) {
+        console.error('Ошибка загрузки сохранения:', err);
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Ошибка сохранения прогресса:', err);
+      }
+    }
+
+    /**
+     * Формулы баланса прокачек
+     */
+    function getTapPower(level = state.tapLevel) {
+      // Ур. 1 -> +1, Ур. 2 -> +2, далее плавный рост
+      if (level <= 1) return 1;
+      return Math.floor(1 + (level - 1) * 1.6 + Math.pow(level - 1, 1.25));
+    }
+
+    function getTapUpgradeCost(level = state.tapLevel) {
+      return Math.floor(15 * Math.pow(1.48, level - 1));
+    }
+
+    function getAutoTapPerSec(level = state.autoLevel) {
+      if (level <= 0) return 0;
+      return Math.floor(level * 2 + Math.pow(level, 1.35));
+    }
+
+    function getAutoUpgradeCost(level = state.autoLevel) {
+      return Math.floor(50 * Math.pow(1.55, level));
+    }
+
+    /**
+     * Форматирование больших чисел
+     */
+    function formatNumber(num) {
+      const safe = Math.floor(num);
+      if (safe < 1000) return safe.toString();
+      if (safe < 1_000_000) return (safe / 1000).toFixed(safe % 1000 === 0 ? 0 : 1).replace('.', ',') + 'K';
+      if (safe < 1_000_000_000) return (safe / 1_000_000).toFixed(2).replace('.', ',') + 'M';
+      return (safe / 1_000_000_000).toFixed(2).replace('.', ',') + 'B';
+    }
+
+    /**
+     * Простой синтезатор звуковых эффектов через Web Audio API (без внешних файлов)
+     */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+      }
+
+      ensureContext() {
+        if (!state.soundEnabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playTap() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210 + Math.min(state.tapLevel * 8, 260), now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.085);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.095);
+        } catch (_) {}
+      }
+
+      playUpgrade() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          [440, 554.37, 659.25].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.17);
+          });
+        } catch (_) {}
+      }
+
+      playReward() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.075);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.075);
+            osc.stop(now + idx * 0.075 + 0.26);
+          });
+        } catch (_) {}
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    /**
+     * Элементы DOM
+     */
+    const els = {
+      coinsDisplay: document.getElementById('coinsDisplay'),
+      totalEarnedDisplay: document.getElementById('totalEarnedDisplay'),
+      tapPowerDisplay: document.getElementById('tapPowerDisplay'),
+      autoTapDisplay: document.getElementById('autoTapDisplay'),
+      activeSkinBadge: document.getElementById('activeSkinBadge'),
+      dragonButton: document.getElementById('dragonButton'),
+      dragonAnimWrapper: document.getElementById('dragonAnimWrapper'),
+      dragonAura: document.getElementById('dragonAura'),
+      gradStop1: document.getElementById('gradStop1'),
+      gradStop2: document.getElementById('gradStop2'),
+      gradStop3: document.getElementById('gradStop3'),
+      bellyStop1: document.getElementById('bellyStop1'),
+      bellyStop2: document.getElementById('bellyStop2'),
+      wingStop1: document.getElementById('wingStop1'),
+      wingStop2: document.getElementById('wingStop2'),
+      skinAccents: document.getElementById('skinAccents'),
+      tapLevelBadge: document.getElementById('tapLevelBadge'),
+      tapUpgradeDesc: document.getElementById('tapUpgradeDesc'),
+      tapCostText: document.getElementById('tapCostText'),
+      btnBuyTap: document.getElementById('btnBuyTap'),
+      autoLevelBadge: document.getElementById('autoLevelBadge'),
+      autoUpgradeDesc: document.getElementById('autoUpgradeDesc'),
+      autoCostText: document.getElementById('autoCostText'),
+      btnBuyAuto: document.getElementById('btnBuyAuto'),
+      skinsGrid: document.getElementById('skinsGrid'),
+      unlockedSkinsCounter: document.getElementById('unlockedSkinsCounter'),
+      btnOpenLeaderboard: document.getElementById('btnOpenLeaderboard'),
+      btnCloseLeaderboard: document.getElementById('btnCloseLeaderboard'),
+      leaderboardModal: document.getElementById('leaderboardModal'),
+      nicknameForm: document.getElementById('nicknameForm'),
+      nicknameInput: document.getElementById('nicknameInput'),
+      nicknameStatus: document.getElementById('nicknameStatus'),
+      playerRankBadge: document.getElementById('playerRankBadge'),
+      playerSummaryName: document.getElementById('playerSummaryName'),
+      playerSummaryMetric: document.getElementById('playerSummaryMetric'),
+      playerSummarySkin: document.getElementById('playerSummarySkin'),
+      sortByCoinsBtn: document.getElementById('sortByCoinsBtn'),
+      sortByEarnedBtn: document.getElementById('sortByEarnedBtn'),
+      btnAddHumanPlayer: document.getElementById('btnAddHumanPlayer'),
+      btnResetLeaderboard: document.getElementById('btnResetLeaderboard'),
+      addPlayerForm: document.getElementById('addPlayerForm'),
+      newPlayerNickInput: document.getElementById('newPlayerNickInput'),
+      newPlayerCoinsInput: document.getElementById('newPlayerCoinsInput'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      btnOpenCodes: document.getElementById('btnOpenCodes'),
+      btnCloseCodes: document.getElementById('btnCloseCodes'),
+      codesModal: document.getElementById('codesModal'),
+      promoForm: document.getElementById('promoForm'),
+      promoInput: document.getElementById('promoInput'),
+      promoFeedback: document.getElementById('promoFeedback'),
+      btnToggleSound: document.getElementById('btnToggleSound'),
+      soundIcon: document.getElementById('soundIcon'),
+      btnResetSave: document.getElementById('btnResetSave'),
+      confirmResetModal: document.getElementById('confirmResetModal'),
+      btnCancelReset: document.getElementById('btnCancelReset'),
+      btnConfirmReset: document.getElementById('btnConfirmReset')
+    };
+
+    /**
+     * Рендер таблицы лидеров только с реальными игроками (без ботов)
+     */
+    function renderLeaderboard() {
+      const sortKey = state.leaderboardSort === 'totalEarned' ? 'totalEarned' : 'coins';
+      const activeSkin = SKINS.find((s) => s.id === state.selectedSkin) || SKINS[0];
+      const displayNick = state.nickname && state.nickname.trim() ? state.nickname.trim() : 'Игрок (задайте ник)';
+
+      // Обновляем стиль кнопок сортировки
+      if (sortKey === 'coins') {
+        els.sortByCoinsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-500 text-slate-950';
+        els.sortByEarnedBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+      } else {
+        els.sortByEarnedBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-500 text-slate-950';
+        els.sortByCoinsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+      }
+
+      const playerEntry = {
+        id: 'current_player',
+        name: displayNick,
+        coins: Math.floor(state.coins),
+        totalEarned: Math.floor(state.totalEarned),
+        skinId: state.selectedSkin,
+        isPlayer: true
+      };
+
+      const combined = [
+        ...realPlayers.map((r) => ({
+          ...r,
+          coins: Math.floor(r.coins || 0),
+          totalEarned: Math.floor(r.totalEarned || r.coins || 0),
+          isPlayer: false
+        })),
+        playerEntry
+      ].sort((a, b) => {
+        const diff = b[sortKey] - a[sortKey];
+        if (diff !== 0) return diff;
+        return b.totalEarned - a.totalEarned;
+      });
+
+      const playerIndex = combined.findIndex((item) => item.isPlayer);
+      const playerRank = playerIndex >= 0 ? playerIndex + 1 : 1;
+
+      // Обновляем сводную карточку текущего игрока
+      els.playerRankBadge.textContent = `#${playerRank}`;
+      els.playerSummaryName.textContent = playerEntry.name;
+      els.playerSummaryMetric.textContent = sortKey === 'coins'
+        ? `🪙 ${formatNumber(playerEntry.coins)}`
+        : `🔥 ${formatNumber(playerEntry.totalEarned)}`;
+      els.playerSummarySkin.textContent = activeSkin.name;
+
+      if (els.nicknameInput && document.activeElement !== els.nicknameInput) {
+        els.nicknameInput.value = state.nickname;
+      }
+
+      // Отрисовываем строки рейтинга
+      els.leaderboardList.innerHTML = '';
+      combined.forEach((entry, idx) => {
+        const rank = idx + 1;
+        const skin = SKINS.find((s) => s.id === entry.skinId) || SKINS[0];
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        const primaryValue = sortKey === 'coins' ? entry.coins : entry.totalEarned;
+        const secondaryValue = sortKey === 'coins'
+          ? `Всего: ${formatNumber(entry.totalEarned)}`
+          : `Монет: ${formatNumber(entry.coins)}`;
+
+        const row = document.createElement('div');
+        row.className = `rounded-2xl px-3.5 py-2.5 border flex items-center justify-between gap-3 transition ${
+          entry.isPlayer
+            ? 'bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-slate-900/90 border-amber-400/60 shadow-md shadow-amber-500/10'
+            : 'bg-slate-900/75 border-white/10'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 text-center font-black text-sm shrink-0 ${rank <= 3 ? 'text-lg' : 'text-slate-400'}">
+              ${medal}
+            </div>
+            <div
+              class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border border-white/20 text-base"
+              style="background: linear-gradient(135deg, ${skin.grad[0]}, ${skin.grad[1]});"
+              title="Скин: ${skin.name}"
+            >
+              🐉
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-sm text-white truncate">${escapeHtml(entry.name)}</span>
+                ${entry.isPlayer ? '<span class="px-1.5 py-0.5 text-[10px] font-black rounded-md bg-amber-400 text-slate-950 uppercase">Вы</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">
+                <span class="${skin.badgeColor} font-medium">${skin.name}</span> • ${secondaryValue}
+              </div>
+            </div>
+          </div>
+
+          <div class="text-right shrink-0">
+            <div class="font-black text-sm ${entry.isPlayer ? 'text-amber-300' : 'text-white'}">
+              ${sortKey === 'coins' ? '🪙' : '🔥'} ${formatNumber(primaryValue)}
+            </div>
+          </div>
+        `;
+
+        els.leaderboardList.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Обновление всех счетчиков и кнопок на экране
+     */
+    function updateUI() {
+      const tapPower = getTapPower();
+      const nextTapPower = getTapPower(state.tapLevel + 1);
+      const tapCost = getTapUpgradeCost();
+
+      const autoPerSec = getAutoTapPerSec();
+      const nextAutoPerSec = getAutoTapPerSec(state.autoLevel + 1);
+      const autoCost = getAutoUpgradeCost();
+
+      els.coinsDisplay.textContent = formatNumber(state.coins);
+      els.totalEarnedDisplay.textContent = `Всего добыто: ${formatNumber(state.totalEarned)}`;
+      els.tapPowerDisplay.textContent = `+${formatNumber(tapPower)}`;
+      els.autoTapDisplay.textContent = `+${formatNumber(autoPerSec)} / сек`;
+
+      // Прокачка силы тапа
+      els.tapLevelBadge.textContent = `Ур. ${state.tapLevel}`;
+      els.tapUpgradeDesc.innerHTML = `Текущий тап: <span class="text-amber-300 font-semibold">+${formatNumber(tapPower)}</span> → следующий: <span class="text-emerald-300 font-semibold">+${formatNumber(nextTapPower)}</span>`;
+      els.tapCostText.textContent = `🪙 ${formatNumber(tapCost)}`;
+      els.btnBuyTap.disabled = state.coins < tapCost;
+
+      // Прокачка авто-тапа
+      els.autoLevelBadge.textContent = `Ур. ${state.autoLevel}`;
+      els.autoUpgradeDesc.innerHTML = `Пассивно: <span class="text-cyan-300 font-semibold">+${formatNumber(autoPerSec)}/сек</span> → следующий: <span class="text-emerald-300 font-semibold">+${formatNumber(nextAutoPerSec)}/сек</span>`;
+      els.autoCostText.textContent = `🪙 ${formatNumber(autoCost)}`;
+      els.btnBuyAuto.disabled = state.coins < autoCost;
+
+      // Иконка звука
+      els.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+
+      applyDragonSkinVisuals();
+      renderSkins();
+
+      if (!els.leaderboardModal.classList.contains('hidden')) {
+        renderLeaderboard();
+      }
+    }
+
+    /**
+     * Логика модального окна «Таблица лидеров»
+     */
+    function openLeaderboardModal() {
+      els.nicknameStatus.classList.add('hidden');
+      els.nicknameInput.value = state.nickname;
+      renderLeaderboard();
+      els.leaderboardModal.classList.remove('hidden');
+      els.leaderboardModal.classList.add('flex');
+    }
+
+    function closeLeaderboardModal() {
+      els.leaderboardModal.classList.add('hidden');
+      els.leaderboardModal.classList.remove('flex');
+    }
+
+    els.btnOpenLeaderboard.addEventListener('click', openLeaderboardModal);
+    els.btnCloseLeaderboard.addEventListener('click', closeLeaderboardModal);
+
+    els.leaderboardModal.addEventListener('click', (e) => {
+      if (e.target === els.leaderboardModal) {
+        closeLeaderboardModal();
+      }
+    });
+
+    els.nicknameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const clean = els.nicknameInput.value.trim().slice(0, 18);
+      if (!clean) {
+        els.nicknameStatus.textContent = 'Введите ник перед сохранением.';
+        els.nicknameStatus.classList.remove('hidden');
+        return;
+      }
+      state.nickname = clean;
+      els.nicknameInput.value = state.nickname;
+      saveState();
+      renderLeaderboard();
+      soundFX.playUpgrade();
+      els.nicknameStatus.textContent = `Ник «${state.nickname}» сохранён!`;
+      els.nicknameStatus.classList.remove('hidden');
+      setTimeout(() => {
+        els.nicknameStatus.classList.add('hidden');
+      }, 2000);
+    });
+
+    els.sortByCoinsBtn.addEventListener('click', () => {
+      state.leaderboardSort = 'coins';
+      saveState();
+      renderLeaderboard();
+    });
+
+    els.sortByEarnedBtn.addEventListener('click', () => {
+      state.leaderboardSort = 'totalEarned';
+      saveState();
+      renderLeaderboard();
+    });
+
+    els.btnAddHumanPlayer.addEventListener('click', () => {
+      els.addPlayerForm.classList.toggle('hidden');
+      if (!els.addPlayerForm.classList.contains('hidden')) {
+        els.newPlayerNickInput.focus();
+      }
+    });
+
+    els.addPlayerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nick = els.newPlayerNickInput.value.trim().slice(0, 18);
+      const rawCoins = Number(els.newPlayerCoinsInput.value);
+      const coins = Number.isFinite(rawCoins) && rawCoins >= 0 ? Math.floor(rawCoins) : 0;
+
+      if (!nick) {
+        els.newPlayerNickInput.focus();
+        return;
+      }
+
+      const existingIndex = realPlayers.findIndex((p) => p.name.toLowerCase() === nick.toLowerCase());
+      if (existingIndex >= 0) {
+        realPlayers[existingIndex] = {
+          ...realPlayers[existingIndex],
+          name: nick,
+          coins,
+          totalEarned: Math.max(realPlayers[existingIndex].totalEarned || 0, coins)
+        };
+      } else {
+        realPlayers.push({
+          id: `player_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: nick,
+          coins,
+          totalEarned: coins,
+          skinId: state.selectedSkin
+        });
+      }
+
+      saveRealPlayers();
+      els.newPlayerNickInput.value = '';
+      els.newPlayerCoinsInput.value = '';
+      els.addPlayerForm.classList.add('hidden');
+      soundFX.playUpgrade();
+      renderLeaderboard();
+    });
+
+    els.btnResetLeaderboard.addEventListener('click', () => {
+      realPlayers = getDefaultRealPlayers();
+      saveRealPlayers();
+      soundFX.playUpgrade();
+      renderLeaderboard();
+    });
+
+    /**
+     * Применение цветов и декоративных элементов выбранного скина дракона
+     */
+    function applyDragonSkinVisuals() {
+      const skin = SKINS.find((s) => s.id === state.selectedSkin) || SKINS[0];
+
+      els.activeSkinBadge.textContent = skin.name;
+      els.activeSkinBadge.className = `font-bold ${skin.badgeColor}`;
+
+      els.gradStop1.setAttribute('stop-color', skin.grad[0]);
+      els.gradStop2.setAttribute('stop-color', skin.grad[1]);
+      els.gradStop3.setAttribute('stop-color', skin.grad[2]);
+
+      els.bellyStop1.setAttribute('stop-color', skin.belly[0]);
+      els.bellyStop2.setAttribute('stop-color', skin.belly[1]);
+
+      els.wingStop1.setAttribute('stop-color', skin.wing[0]);
+      els.wingStop2.setAttribute('stop-color', skin.wing[1]);
+
+      els.dragonAura.style.background = skin.aura;
+
+      if (skin.accentType === 'frost') {
+        els.skinAccents.innerHTML = `
+          <polygon points="200,104 206,116 200,124 194,116" fill="#e0f2fe" opacity="0.9" />
+          <circle cx="155" cy="195" r="4" fill="#bae6fd" opacity="0.85" />
+          <circle cx="245" cy="195" r="4" fill="#bae6fd" opacity="0.85" />
+        `;
+      } else if (skin.accentType === 'shadow') {
+        els.skinAccents.innerHTML = `
+          <circle cx="200" cy="215" r="9" fill="none" stroke="#e879f9" stroke-width="2" opacity="0.8" />
+          <circle cx="200" cy="215" r="3" fill="#f0abfc" />
+        `;
+      } else if (skin.accentType === 'gold') {
+        els.skinAccents.innerHTML = `
+          <polygon points="184,96 190,82 196,96" fill="#fef08a" />
+          <polygon points="200,94 205,78 210,94" fill="#fef08a" />
+          <polygon points="212,96 218,82 224,96" fill="#fef08a" />
+        `;
+      } else if (skin.accentType === 'cyber') {
+        els.skinAccents.innerHTML = `
+          <rect x="184" y="210" width="32" height="6" rx="3" fill="#6ee7b7" opacity="0.9" />
+          <line x1="165" y1="138" x2="182" y2="138" stroke="#a7f3d0" stroke-width="2" />
+          <line x1="218" y1="138" x2="235" y2="138" stroke="#a7f3d0" stroke-width="2" />
+        `;
+      } else {
+        els.skinAccents.innerHTML = `
+          <circle cx="200" cy="216" r="5" fill="#fef08a" opacity="0.65" />
+        `;
+      }
+    }
+
+    /**
+     * Отрисовка списка скинов в правой колонке
+     */
+    function renderSkins() {
+      els.unlockedSkinsCounter.textContent = `${state.unlockedSkins.length} / ${SKINS.length}`;
+      els.skinsGrid.innerHTML = '';
+
+      SKINS.forEach((skin) => {
+        const isUnlocked = state.unlockedSkins.includes(skin.id);
+        const isSelected = state.selectedSkin === skin.id;
+        const canAfford = state.coins >= skin.cost;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3 border flex items-center justify-between gap-3 transition ${
+          isSelected
+            ? 'bg-slate-800/95 border-amber-400/60 shadow-md shadow-amber-500/10'
+            : 'bg-slate-900/75 border-white/10'
+        }`;
+
+        let actionButtonHtml = '';
+        if (isSelected) {
+          actionButtonHtml = `
+            <span class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-xs shrink-0">
+              ✓ Выбран
+            </span>
+          `;
+        } else if (isUnlocked) {
+          actionButtonHtml = `
+            <button
+              type="button"
+              data-select-skin="${skin.id}"
+              class="arcade-btn px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs cursor-pointer shrink-0"
+            >
+              Надеть
+            </button>
+          `;
+        } else {
+          actionButtonHtml = `
+            <button
+              type="button"
+              data-buy-skin="${skin.id}"
+              ${canAfford ? '' : 'disabled'}
+              class="arcade-btn px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 disabled:from-slate-700 disabled:to-slate-800 disabled:opacity-55 text-white font-bold text-xs cursor-pointer disabled:cursor-not-allowed shrink-0 text-center"
+            >
+              🪙 ${formatNumber(skin.cost)}
+            </button>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border border-white/20 text-lg shadow-inner"
+              style="background: linear-gradient(135deg, ${skin.grad[0]}, ${skin.grad[1]});"
+            >
+              🐉
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h4 class="font-bold text-xs sm:text-sm text-white truncate">${skin.name}</h4>
+              </div>
+              <p class="text-[11px] text-slate-400 truncate">${skin.desc}</p>
+            </div>
+          </div>
+          ${actionButtonHtml}
+        `;
+
+        els.skinsGrid.appendChild(card);
+      });
+
+      // Навешиваем обработчики на кнопки внутри сетки скинов
+      els.skinsGrid.querySelectorAll('[data-select-skin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const skinId = btn.getAttribute('data-select-skin');
+          if (state.unlockedSkins.includes(skinId)) {
+            state.selectedSkin = skinId;
+            soundFX.playUpgrade();
+            saveState();
+            updateUI();
+          }
+        });
+      });
+
+      els.skinsGrid.querySelectorAll('[data-buy-skin]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const skinId = btn.getAttribute('data-buy-skin');
+          const skin = SKINS.find((s) => s.id === skinId);
+          if (!skin) return;
+          if (state.unlockedSkins.includes(skinId)) return;
+          if (state.coins < skin.cost) return;
+
+          state.coins -= skin.cost;
+          state.unlockedSkins.push(skinId);
+          state.selectedSkin = skinId;
+          soundFX.playReward();
+          saveState();
+          updateUI();
+        });
+      });
+    }
+
+    /**
+     * Обновление всех счетчиков и кнопок на экране
+     */
+    function updateUI() {
+      const tapPower = getTapPower();
+      const nextTapPower = getTapPower(state.tapLevel + 1);
+      const tapCost = getTapUpgradeCost();
+
+      const autoPerSec = getAutoTapPerSec();
+      const nextAutoPerSec = getAutoTapPerSec(state.autoLevel + 1);
+      const autoCost = getAutoUpgradeCost();
+
+      els.coinsDisplay.textContent = formatNumber(state.coins);
+      els.totalEarnedDisplay.textContent = `Всего добыто: ${formatNumber(state.totalEarned)}`;
+      els.tapPowerDisplay.textContent = `+${formatNumber(tapPower)}`;
+      els.autoTapDisplay.textContent = `+${formatNumber(autoPerSec)} / сек`;
+
+      // Прокачка силы тапа
+      els.tapLevelBadge.textContent = `Ур. ${state.tapLevel}`;
+      els.tapUpgradeDesc.innerHTML = `Текущий тап: <span class="text-amber-300 font-semibold">+${formatNumber(tapPower)}</span> → следующий: <span class="text-emerald-300 font-semibold">+${formatNumber(nextTapPower)}</span>`;
+      els.tapCostText.textContent = `🪙 ${formatNumber(tapCost)}`;
+      els.btnBuyTap.disabled = state.coins < tapCost;
+
+      // Прокачка авто-тапа
+      els.autoLevelBadge.textContent = `Ур. ${state.autoLevel}`;
+      els.autoUpgradeDesc.innerHTML = `Пассивно: <span class="text-cyan-300 font-semibold">+${formatNumber(autoPerSec)}/сек</span> → следующий: <span class="text-emerald-300 font-semibold">+${formatNumber(nextAutoPerSec)}/сек</span>`;
+      els.autoCostText.textContent = `🪙 ${formatNumber(autoCost)}`;
+      els.btnBuyAuto.disabled = state.coins < autoCost;
+
+      // Иконка звука
+      els.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+
+      applyDragonSkinVisuals();
+      renderSkins();
+    }
+
+    /**
+     * Создание всплывающего числа при тапе
+     */
+    function spawnFloatingPopup(x, y, amount) {
+      const el = document.createElement('div');
+      el.className = 'floating-popup text-xl sm:text-2xl text-amber-300';
+      el.textContent = `+${formatNumber(amount)}`;
+
+      // Небольшой случайный разброс по горизонтали
+      const offsetX = (Math.random() - 0.5) * 36;
+      el.style.left = `${x + offsetX}px`;
+      el.style.top = `${y - 10}px`;
+
+      document.body.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 860);
+    }
+
+    /**
+     * Обработка клика / тапа по дракону
+     */
+    function handleDragonTap(clientX, clientY) {
+      const gained = getTapPower();
+      state.coins += gained;
+      state.totalEarned += gained;
+
+      // Анимация удара/реакции дракона
+      els.dragonAnimWrapper.classList.remove('dragon-idle', 'dragon-hit');
+      void els.dragonAnimWrapper.offsetWidth; // перезапуск анимации
+      els.dragonAnimWrapper.classList.add('dragon-hit');
+      setTimeout(() => {
+        els.dragonAnimWrapper.classList.remove('dragon-hit');
+        els.dragonAnimWrapper.classList.add('dragon-idle');
+      }, 250);
+
+      // Координаты всплывающего текста
+      const rect = els.dragonButton.getBoundingClientRect();
+      const x = typeof clientX === 'number' && clientX > 0 ? clientX : rect.left + rect.width / 2;
+      const y = typeof clientY === 'number' && clientY > 0 ? clientY : rect.top + rect.height / 2;
+      spawnFloatingPopup(x, y, gained);
+
+      soundFX.playTap();
+      saveState();
+      updateUI();
+    }
+
+    // Используем pointerdown для мгновенного отклика на мыши и тачскринах без задержки 300мс
+    els.dragonButton.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleDragonTap(e.clientX, e.clientY);
+    });
+
+    // Покупка прокачки силы тапа
+    els.btnBuyTap.addEventListener('click', () => {
+      const cost = getTapUpgradeCost();
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      state.tapLevel += 1;
+      soundFX.playUpgrade();
+      saveState();
+      updateUI();
+    });
+
+    // Покупка прокачки авто-тапа
+    els.btnBuyAuto.addEventListener('click', () => {
+      const cost = getAutoUpgradeCost();
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      state.autoLevel += 1;
+      soundFX.playUpgrade();
+      saveState();
+      updateUI();
+    });
+
+    // Переключение звука
+    els.btnToggleSound.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateUI();
+    });
+
+    /**
+     * Логика модального окна «Коды»
+     */
+    function openCodesModal() {
+      els.promoFeedback.classList.add('hidden');
+      els.promoFeedback.textContent = '';
+      els.promoInput.value = '';
+      els.codesModal.classList.remove('hidden');
+      els.codesModal.classList.add('flex');
+      setTimeout(() => els.promoInput.focus(), 50);
+    }
+
+    function closeCodesModal() {
+      els.codesModal.classList.add('hidden');
+      els.codesModal.classList.remove('flex');
+    }
+
+    function showPromoFeedback(type, text) {
+      els.promoFeedback.classList.remove(
+        'hidden',
+        'bg-emerald-500/15',
+        'border-emerald-400/40',
+        'text-emerald-200',
+        'bg-amber-500/15',
+        'border-amber-400/40',
+        'text-amber-200',
+        'bg-rose-500/15',
+        'border-rose-400/40',
+        'text-rose-200'
+      );
+
+      if (type === 'success') {
+        els.promoFeedback.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+      } else if (type === 'already') {
+        els.promoFeedback.classList.add('bg-amber-500/15', 'border-amber-400/40', 'text-amber-200');
+      } else {
+        els.promoFeedback.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
+      }
+
+      els.promoFeedback.textContent = text;
+    }
+
+    els.btnOpenCodes.addEventListener('click', openCodesModal);
+    els.btnCloseCodes.addEventListener('click', closeCodesModal);
+
+    els.codesModal.addEventListener('click', (e) => {
+      if (e.target === els.codesModal) {
+        closeCodesModal();
+      }
+    });
+
+    els.promoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const normalized = els.promoInput.value.trim().toUpperCase();
+
+      if (!normalized) {
+        showPromoFeedback('error', 'Пожалуйста, введите промокод.');
+        return;
+      }
+
+      const promo = PROMO_CODES[normalized];
+      if (!promo) {
+        showPromoFeedback('error', `Код «${normalized}» не найден. Проверьте написание и попробуйте снова.`);
+        return;
+      }
+
+      if (state.redeemedCodes.includes(normalized)) {
+        showPromoFeedback('already', `Промокод «${normalized}» уже был активирован ранее!`);
+        return;
+      }
+
+      state.redeemedCodes.push(normalized);
+      state.coins += promo.coins;
+      state.totalEarned += promo.coins;
+
+      soundFX.playReward();
+      saveState();
+      updateUI();
+
+      showPromoFeedback('success', promo.message);
+      els.promoInput.value = '';
+    });
+
+    /**
+     * Модальное окно сброса прогресса
+     */
+    els.btnResetSave.addEventListener('click', () => {
+      els.confirmResetModal.classList.remove('hidden');
+      els.confirmResetModal.classList.add('flex');
+    });
+
+    els.btnCancelReset.addEventListener('click', () => {
+      els.confirmResetModal.classList.add('hidden');
+      els.confirmResetModal.classList.remove('flex');
+    });
+
+    els.confirmResetModal.addEventListener('click', (e) => {
+      if (e.target === els.confirmResetModal) {
+        els.confirmResetModal.classList.add('hidden');
+        els.confirmResetModal.classList.remove('flex');
+      }
+    });
+
+    els.btnConfirmReset.addEventListener('click', () => {
+      state = getDefaultState();
+      saveState();
+      updateUI();
+      els.confirmResetModal.classList.add('hidden');
+      els.confirmResetModal.classList.remove('flex');
+    });
+
+    // Закрытие модалок по клавише Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLeaderboardModal();
+        closeCodesModal();
+        els.confirmResetModal.classList.add('hidden');
+        els.confirmResetModal.classList.remove('flex');
+      }
+    });
+
+    /**
+     * Пассивный цикл авто-тапа каждую секунду
+     */
+    setInterval(() => {
+      const passive = getAutoTapPerSec();
+      if (passive > 0) {
+        state.coins += passive;
+        state.totalEarned += passive;
+        saveState();
+        updateUI();
+      }
+    }, 1000);
+
+    // Первичная отрисовка интерфейса
+    updateUI();
+  </script>
+</body>
+</html>
